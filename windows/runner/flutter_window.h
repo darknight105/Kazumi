@@ -37,6 +37,9 @@ class FlutterWindow : public Win32Window {
 
   // Register Shortcut MethodChannel
   void RegisterShortcutChannel();
+
+  // Register Window MethodChannel (title-bar drag)
+  void RegisterWindowChannel();
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

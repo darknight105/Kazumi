@@ -79,6 +79,9 @@ bool FlutterWindow::OnCreate() {
   // Register Shortcut MethodChannel
   RegisterShortcutChannel();
 
+  // Register Window MethodChannel
+  RegisterWindowChannel();
+
   return true;
 }
 
@@ -199,5 +202,41 @@ void FlutterWindow::RegisterShortcutChannel() {
     } else {
       result->Error("Failed", "Failed to create desktop shortcut");
     }
+  });
+}
+
+// Window MethodChannel setup
+//
+// startCaptionDrag hands the current mouse press to Windows as a title-bar
+// press, so the window moves exactly like dragging a native title bar: a
+// maximized window is restored under the cursor and follows it, and Snap
+// works. window_manager's startDragging sends SC_MOVE instead, which Windows
+// ignores for a maximized window. This runs on the platform thread because
+// mouse capture belongs to the thread that owns the window; it mirrors
+// window_manager's StartResizing, with HTCAPTION.
+void FlutterWindow::RegisterWindowChannel() {
+  auto channel = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "com.predidit.kazumi/window",
+      &flutter::StandardMethodCodec::GetInstance());
+
+  channel->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "startCaptionDrag") {
+      result->NotImplemented();
+      return;
+    }
+
+    HWND hwnd = GetHandle();
+    if (hwnd == nullptr || (GetKeyState(VK_LBUTTON) & 0x8000) == 0) {
+      // No window, or the button is already up: a move started now would
+      // follow the mouse until the next click.
+      result->Success(flutter::EncodableValue(false));
+      return;
+    }
+    POINT cursor;
+    GetCursorPos(&cursor);
+    ReleaseCapture();
+    BOOL posted = PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION,
+                              MAKELPARAM(cursor.x, cursor.y));
+    result->Success(flutter::EncodableValue(posted != FALSE));
   });
 }

@@ -1,10 +1,8 @@
-import 'dart:ffi' as ffi;
 import 'dart:io';
 
-import 'package:ffi/ffi.dart' show calloc, StringUtf16Pointer;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:win32/win32.dart' as w32;
+import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:kazumi/services/platform/display_mode_service.dart';
 import 'package:kazumi/utils/device.dart';
@@ -54,7 +52,12 @@ Future<void> startWindowDrag(DragStartDetails details) async {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(watch);
   }
   if (released) return;
-  if (Platform.isWindows && _startNativeCaptionDrag()) return;
+  if (Platform.isWindows) {
+    // null: the runner has no such method; fall back. false: the button was
+    // already up, so no move must start.
+    final started = await _startNativeCaptionDrag();
+    if (started != null) return;
+  }
   await windowManager.startDragging();
 }
 
@@ -96,45 +99,18 @@ Future<void> _placeUnderCursor(Rect before, DragStartDetails details) async {
   ));
 }
 
-/// This process's top-level Flutter window.
-int _mainWindow() {
-  final pid = w32.GetCurrentProcessId();
-  final windowClass = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16();
-  final owner = calloc<ffi.Uint32>();
-  try {
-    var hwnd = 0;
-    while (true) {
-      hwnd = w32.FindWindowEx(0, hwnd, windowClass, ffi.nullptr);
-      if (hwnd == 0) return 0;
-      w32.GetWindowThreadProcessId(hwnd, owner);
-      if (owner.value == pid) return hwnd;
-    }
-  } finally {
-    calloc.free(windowClass);
-    calloc.free(owner);
-  }
-}
+const _windowChannel = MethodChannel('com.predidit.kazumi/window');
 
-/// Starts a system title-bar drag at the cursor. Returns false if it could
-/// not be started, so the caller can fall back.
-bool _startNativeCaptionDrag() {
+/// Starts a system title-bar drag at the cursor (see the Windows runner's
+/// startCaptionDrag). Returns whether it started, or null if the runner
+/// does not offer it.
+Future<bool?> _startNativeCaptionDrag() async {
   try {
-    final hwnd = _mainWindow();
-    if (hwnd == 0) return false;
-    final point = calloc<w32.POINT>();
-    try {
-      if (w32.GetCursorPos(point) == 0) return false;
-      final lParam =
-          (point.ref.x & 0xFFFF) | ((point.ref.y & 0xFFFF) << 16);
-      w32.ReleaseCapture();
-      return w32.PostMessage(
-              hwnd, w32.WM_NCLBUTTONDOWN, w32.HTCAPTION, lParam) !=
-          0;
-    } finally {
-      calloc.free(point);
-    }
+    return await _windowChannel.invokeMethod<bool>('startCaptionDrag');
+  } on MissingPluginException {
+    return null;
   } catch (_) {
-    return false;
+    return null;
   }
 }
 
