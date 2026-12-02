@@ -30,6 +30,7 @@ import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/utils/format.dart';
 import 'package:kazumi/pages/player/player_transport_bar.dart';
+import 'package:kazumi/pages/player/external_play_icon.dart';
 import 'package:kazumi/pages/player/player_screenshot_controls.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
 
@@ -925,15 +926,30 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                       onDragEnd: widget.handleProgressBarDragEnd,
                       onSeek: playerController.seek,
                     )),
-            timeLabel: Observer(
-                builder: (context) => Text(
-                      '${compact ? '    ' : ''}${durationToString(playerController.playback.currentPosition)} / ${durationToString(playerController.playback.duration)}',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: !compact && isDesktop() ? 16 : 12,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    )),
+            timeLabel: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Observer(
+                    builder: (context) => Text(
+                          '${compact ? '    ' : ''}${durationToString(playerController.playback.currentPosition)} / ${durationToString(playerController.playback.duration)}',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: !compact && isDesktop() ? 16 : 12,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        )),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: '外部播放',
+                  visualDensity: compact ? VisualDensity.compact : null,
+                  onPressed: playerController.launchExternalPlayer,
+                  icon: ExternalPlayIcon(
+                    size: compact ? 20 : 22,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
             controls: compact ? const SizedBox.shrink() : _wideControls,
             fullscreen: _buildFullscreenButton(compact),
           ),
@@ -1093,10 +1109,6 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                       });
                     },
                     label: '远程投屏',
-                  ),
-                  KazumiMenuItem(
-                    onPressed: playerController.launchExternalPlayer,
-                    label: '外部播放',
                   ),
                   SubmenuButton(
                     menuChildren: [
