@@ -184,6 +184,9 @@ class _TitleStripState extends State<_TitleStrip> {
       child: SizedBox(
         height: DesktopWindowFrame.height,
         child: Row(
+          // Full height, so the drag area reaches the very top edge (where
+          // the mouse lands when pushed against a maximized window's top).
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: Listener(
