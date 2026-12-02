@@ -415,10 +415,9 @@ packages:
   ech_http:
     dependency: "direct main"
     description:
-      name: ech_http
-      sha256: "5f6cb0e9bbad24ed2b2a62ac5db40307b1f603464d6ee35d0a4a59a5f6494d63"
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/ech_http"
+      relative: true
+    source: path
     version: "0.2.4"
   equatable:
     dependency: transitive
@@ -1635,10 +1634,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
+      sha256: "47481c58bb92d0b1d218f0510ff5647e768f8e1256d07077a151fb520923b51d"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.14"
+    version: "0.7.15"
   tray_manager:
     dependency: "direct main"
     description:

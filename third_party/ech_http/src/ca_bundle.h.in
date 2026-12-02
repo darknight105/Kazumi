@@ -1,0 +1,17 @@
+#pragma once
+#include <string>
+// Kazumi local fix: the bundle is split into one raw literal per certificate,
+// because MSVC rejects a single string literal over 16380 bytes (C2026) and a
+// concatenated literal over 65535 bytes (C1091). Pieces are joined at runtime,
+// so the resulting PEM text is byte-for-byte the same.
+inline const std::string &eh_ca_bundle() {
+  static const char *const parts[] = {
+    R"ECH_CA_BUNDLE(@EH_CA_PEM@)ECH_CA_BUNDLE",
+  };
+  static const std::string roots = [] {
+    std::string joined;
+    for (const char *part : parts) joined += part;
+    return joined;
+  }();
+  return roots;
+}

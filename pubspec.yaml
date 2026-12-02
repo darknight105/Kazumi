@@ -167,3 +167,8 @@ flutter:
     - family: MI_Sans_Regular
       fonts:
         - asset: assets/fonts/MiSans-Regular.ttf
+
+# Local build fix: ech_http with the CA bundle split for MSVC (C2026).
+dependency_overrides:
+  ech_http:
+    path: third_party/ech_http
