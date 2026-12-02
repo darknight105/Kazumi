@@ -208,9 +208,8 @@ void FlutterWindow::RegisterShortcutChannel() {
 // Window MethodChannel setup
 //
 // startCaptionDrag hands the current mouse press to Windows as a title-bar
-// press, so the window moves exactly like dragging a native title bar: a
-// maximized window is restored under the cursor and follows it, and Snap
-// works. window_manager's startDragging sends SC_MOVE instead, which Windows
+// press, so the window moves like dragging a native title bar, Snap
+// included. A maximized window is first restored under the cursor here. window_manager's startDragging sends SC_MOVE instead, which Windows
 // ignores for a maximized window. This runs on the platform thread because
 // mouse capture belongs to the thread that owns the window; it mirrors
 // window_manager's StartResizing, with HTCAPTION.
@@ -234,6 +233,38 @@ void FlutterWindow::RegisterWindowChannel() {
     }
     POINT cursor;
     GetCursorPos(&cursor);
+
+    // Windows does not always drag a maximized window out by its own (it
+    // depends on system settings and on the custom frame), so restore it
+    // here first. Everything runs synchronously on the window's thread:
+    // ShowWindow has changed the window by the time it returns.
+    if (IsZoomed(hwnd)) {
+      RECT maximized;
+      GetWindowRect(hwnd, &maximized);
+      WINDOWPLACEMENT placement = {sizeof(WINDOWPLACEMENT)};
+      GetWindowPlacement(hwnd, &placement);
+      const LONG max_width = maximized.right - maximized.left;
+      const double ratio =
+          max_width > 0
+              ? static_cast<double>(cursor.x - maximized.left) / max_width
+              : 0.5;
+      const LONG grab_y = cursor.y - maximized.top;
+
+      ShowWindow(hwnd, SW_RESTORE);
+
+      RECT restored;
+      GetWindowRect(hwnd, &restored);
+      const LONG width = restored.right - restored.left;
+      const LONG height = restored.bottom - restored.top;
+      LONG offset_y = grab_y;
+      if (offset_y > height - 8) offset_y = height - 8;
+      if (offset_y < 0) offset_y = 0;
+      const LONG left = cursor.x - static_cast<LONG>(width * ratio);
+      const LONG top = cursor.y - offset_y;
+      SetWindowPos(hwnd, nullptr, left, top, 0, 0,
+                   SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
     ReleaseCapture();
     BOOL posted = PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION,
                               MAKELPARAM(cursor.x, cursor.y));
